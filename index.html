@@ -239,14 +239,16 @@
       z-index: 10;
     }
 
-    .wasd-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 38px);
-      grid-template-rows: repeat(2, 38px);
-      gap: 5px;
+    .key-cluster {
+      display: flex;
+      gap: 6px;
+      align-items: center;
     }
 
     .key-cap {
+      min-width: 40px;
+      height: 40px;
+      padding: 0 10px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -254,7 +256,7 @@
       border: 1px solid rgba(148, 163, 184, 0.35);
       border-radius: 8px;
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13px;
       color: #cbd5e1;
       transition: all 0.08s ease;
     }
@@ -265,11 +267,6 @@
       border-color: #7dd3fc;
       transform: translateY(2px);
     }
-
-    .key-w { grid-column: 2; grid-row: 1; }
-    .key-a { grid-column: 1; grid-row: 2; }
-    .key-s { grid-column: 2; grid-row: 2; }
-    .key-d { grid-column: 3; grid-row: 2; }
 
     .speed-box {
       text-align: right;
@@ -303,7 +300,7 @@
       #touch-controls {
         display: block;
       }
-      #desktop-wasd {
+      #desktop-keys {
         display: none;
       }
       #hud {
@@ -318,7 +315,7 @@
       }
       #bottom-hud {
         justify-content: center;
-        bottom: 116px;
+        bottom: 112px;
       }
       .speed-box {
         text-align: center;
@@ -381,28 +378,15 @@
     }
 
     .pedal-brake {
-      width: 64px;
-      height: 76px;
+      width: 78px;
+      height: 82px;
       border-radius: 16px;
-      border-color: rgba(248, 113, 113, 0.65);
+      border-color: rgba(248, 113, 113, 0.75);
     }
 
     .pedal-brake.pressed {
-      background: rgba(239, 68, 68, 0.82);
+      background: rgba(239, 68, 68, 0.85);
       border-color: #fecaca;
-      color: #fff;
-    }
-
-    .pedal-gas {
-      width: 72px;
-      height: 92px;
-      border-radius: 16px;
-      border-color: rgba(74, 222, 128, 0.65);
-    }
-
-    .pedal-gas.pressed {
-      background: rgba(34, 197, 94, 0.82);
-      border-color: #bbf7d0;
       color: #fff;
     }
 
@@ -550,14 +534,13 @@
   <!-- Notificación -->
   <div id="toast">+250 ADELANTAMIENTO CERCANO</div>
 
-  <!-- HUD Inferior (WASD escritorio + Velocímetro) -->
+  <!-- HUD Inferior (Controles sin acelerador + Velocímetro) -->
   <div id="bottom-hud">
-    <div class="hud-panel" id="desktop-wasd">
-      <div class="wasd-grid">
-        <div class="key-cap key-w" id="key-w">W</div>
-        <div class="key-cap key-a" id="key-a">A</div>
-        <div class="key-cap key-s" id="key-s">S</div>
-        <div class="key-cap key-d" id="key-d">D</div>
+    <div class="hud-panel" id="desktop-keys">
+      <div class="key-cluster">
+        <div class="key-cap" id="key-a">A</div>
+        <div class="key-cap" id="key-d">D</div>
+        <div class="key-cap" id="key-s">S FRENO</div>
       </div>
     </div>
 
@@ -567,7 +550,7 @@
     </div>
   </div>
 
-  <!-- Controles Táctiles en Teléfono -->
+  <!-- Controles Táctiles (Dirección izquierda, solo Freno derecha) -->
   <div id="touch-controls">
     <div class="touch-cluster-left">
       <div class="touch-btn" id="touch-left">◀<span>IZQ</span></div>
@@ -576,7 +559,6 @@
 
     <div class="touch-cluster-right">
       <div class="touch-btn pedal-brake" id="touch-brake">🛑<span>FRENO</span></div>
-      <div class="touch-btn pedal-gas" id="touch-gas">⚡<span>GAS</span></div>
     </div>
   </div>
 
@@ -584,12 +566,12 @@
   <div class="overlay" id="start-screen">
     <div class="modal">
       <h1>HIGHWAY PURSUIT 3D</h1>
-      <p>8 vehículos jugables, peatones cruzando, patrullas destructibles, policías en contraflujo, ambulancias, bomberos, clima y ciclo día/noche.</p>
+      <p>Aceleración automática activa. Usa la dirección y el freno para esquivar el tráfico, peatones y patrullas.</p>
       <div class="controls-list">
-        <strong>PC:</strong> <strong>W</strong> Acelerar &bull; <strong>S</strong> Frenar &bull; <strong>A / D</strong> Girar &bull; <strong>V</strong> Vehículo &bull; <strong>C</strong> Cámara<br/>
-        <strong>Teléfono:</strong> Dirección izquierda &bull; Freno/Gas derecha &bull; Toca tu foto para pausar
+        <strong>PC:</strong> <strong>A / D</strong> Girar &bull; <strong>S</strong> Frenar &bull; <strong>V</strong> Vehículo &bull; <strong>C</strong> Cámara<br/>
+        <strong>Teléfono:</strong> Dirección izquierda &bull; Freno derecha &bull; Toca tu foto para pausar
       </div>
-      <button class="btn" id="start-btn">ARRANCAR MOTOR</button>
+      <button class="btn" id="start-btn">INICIAR CONDUCCIÓN</button>
     </div>
   </div>
 
@@ -615,12 +597,12 @@
 
   <script>
     // ==========================================
-    // 1. GESTOR DE ENTRADA (Teclado + Táctil + Gamepad)
+    // 1. GESTOR DE ENTRADA (A/D + S FRENO + TÁCTIL + GAMEPAD)
     // ==========================================
     class InputManager {
       constructor() {
-        this.keys = { w: false, a: false, s: false, d: false };
-        this.touch = { left: false, right: false, gas: false, brake: false };
+        this.keys = { a: false, d: false, s: false };
+        this.touch = { left: false, right: false, brake: false };
         this.gamepadIndex = null;
 
         window.addEventListener('keydown', (e) => this.handleKey(e.code, true));
@@ -636,7 +618,6 @@
         this.bindTouchButton('touch-left', 'left');
         this.bindTouchButton('touch-right', 'right');
         this.bindTouchButton('touch-brake', 'brake');
-        this.bindTouchButton('touch-gas', 'gas');
       }
 
       bindTouchButton(elementId, prop) {
@@ -663,12 +644,11 @@
       }
 
       handleKey(code, isDown) {
-        if (code === 'KeyW' || code === 'ArrowUp') this.keys.w = isDown;
-        if (code === 'KeyS' || code === 'ArrowDown') this.keys.s = isDown;
         if (code === 'KeyA' || code === 'ArrowLeft') this.keys.a = isDown;
         if (code === 'KeyD' || code === 'ArrowRight') this.keys.d = isDown;
+        if (code === 'KeyS' || code === 'ArrowDown') this.keys.s = isDown;
 
-        const map = { w: 'key-w', a: 'key-a', s: 'key-s', d: 'key-d' };
+        const map = { a: 'key-a', d: 'key-d', s: 'key-s' };
         Object.keys(map).forEach((k) => {
           const el = document.getElementById(map[k]);
           if (el) el.classList.toggle('active', this.keys[k]);
@@ -676,8 +656,7 @@
       }
 
       getState() {
-        let throttle = (this.keys.w || this.touch.gas) ? 1 : 0;
-        let brake = (this.keys.s || this.touch.brake) ? 1 : 0;
+        const brake = (this.keys.s || this.touch.brake) ? 1 : 0;
         let steer = ((this.keys.a || this.touch.left) ? -1 : 0) + ((this.keys.d || this.touch.right) ? 1 : 0);
 
         if (this.gamepadIndex !== null) {
@@ -686,12 +665,10 @@
             const deadzone = 0.15;
             const axisX = Math.abs(gp.axes[0]) > deadzone ? gp.axes[0] : 0;
             if (axisX !== 0) steer = axisX;
-            if (gp.buttons[7]?.value > 0.1) throttle = gp.buttons[7].value;
-            if (gp.buttons[6]?.value > 0.1) brake = gp.buttons[6].value;
           }
         }
 
-        return { throttle, brake, steer };
+        return { brake, steer };
       }
     }
 
@@ -1072,7 +1049,7 @@
     const plateMat = new THREE.MeshBasicMaterial({ map: plateTex });
 
     // ==========================================
-    // 7. 8 VEHÍCULOS JUGABLES (CON CONDUCTOR.PNG Y MATRÍCULA PAUL)
+    // 7. 8 VEHÍCULOS JUGABLES
     // ==========================================
     const VEHICLE_TYPES = [
       'sport',
@@ -1283,7 +1260,6 @@
         return { mesh: car, ...extras };
       }
 
-      // schoolBus
       const busYellow = new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.25, roughness: 0.45 });
       const busBody = new THREE.Mesh(new THREE.BoxGeometry(2.45, 2.25, 7.4), busYellow);
       busBody.position.y = 1.52;
@@ -1332,7 +1308,7 @@
     setPlayerVehicle(0, false);
 
     // ==========================================
-    // 8. PATRULLAS (MISMO TAMAÑO QUE DEPORTIVO) + TRÁFICO VARIADO
+    // 8. PATRULLAS + TRÁFICO VARIADO
     // ==========================================
     const BASE_CAR_WIDTH = 2.22;
     const BASE_CAR_LENGTH = 4.65;
@@ -1670,7 +1646,6 @@
       state.score += 600;
       showBonusToast(reasonText || '+600 PATRULLA DESTRUIDA');
 
-      // Primer reemplazo: 2 patrullas tras 15s; luego por cada destrucción: 1 patrulla tras 15s
       const respawnCount = !state.boostedRespawnDone ? 2 : 1;
       state.boostedRespawnDone = true;
       for (let k = 0; k < respawnCount; k++) {
@@ -1679,7 +1654,7 @@
     }
 
     // ==========================================
-    // 9. PEATONES CRUZANDO LA CALLE (SALEN VOLANDO AL ATROPELLAR)
+    // 9. PEATONES CRUZANDO LA CALLE
     // ==========================================
     const pedestrians = [];
     const flyingPedestrians = [];
@@ -1755,7 +1730,7 @@
     }
 
     // ==========================================
-    // 10. LÓGICA PRINCIPAL DE JUEGO
+    // 10. LÓGICA PRINCIPAL DE JUEGO (ACELERACIÓN AUTOMÁTICA)
     // ==========================================
     const input = new InputManager();
     const audio = new GameAudio();
@@ -1764,6 +1739,7 @@
       running: false,
       paused: false,
       speed: 0,
+      cruiseSpeed: 68, // Velocidad automática de crucero (~187 km/h)
       maxSpeed: 90,
       maxHealth: 1000,
       health: 1000,
@@ -1903,7 +1879,7 @@
     function resetGame() {
       state.running = true;
       state.paused = false;
-      state.speed = 28;
+      state.speed = 32;
       state.health = state.maxHealth;
       state.score = 0;
       state.distance = 0;
@@ -2001,13 +1977,16 @@
         updateExplosions(dt);
         const ctrl = input.getState();
 
-        // Aceleración y freno (se detiene en 0 sin retroceder solo)
-        if (ctrl.throttle > 0) {
-          state.speed += 38 * ctrl.throttle * dt;
-        } else if (ctrl.brake > 0) {
-          state.speed = Math.max(0, state.speed - 65 * ctrl.brake * dt);
+        // Aceleración automática cuando no se presiona el freno; frenado hasta 0 con S / FRENO
+        if (ctrl.brake > 0) {
+          state.speed = Math.max(0, state.speed - 68 * ctrl.brake * dt);
         } else {
-          state.speed = Math.max(0, state.speed - 13 * dt);
+          const targetCruise = Math.min(state.maxSpeed, state.cruiseSpeed + state.distance * 1.4);
+          if (state.speed < targetCruise) {
+            state.speed += 24 * dt;
+          } else {
+            state.speed -= 5 * dt;
+          }
         }
         state.speed = Math.max(0, Math.min(state.maxSpeed, state.speed));
 
@@ -2047,9 +2026,7 @@
           if (prop.position.z < -310) prop.position.z += 336;
         });
 
-        // ==========================================
-        // PEATONES CRUZANDO LA CALLE Y SALIENDO VOLANDO
-        // ==========================================
+        // Peatones cruzando
         state.pedestrianTimer -= dt;
         if (state.pedestrianTimer <= 0 && pedestrians.length < 4) {
           spawnPedestrian();
@@ -2105,9 +2082,7 @@
           }
         }
 
-        // ==========================================
-        // TRÁFICO VARIADO EN AMBOS SENTIDOS
-        // ==========================================
+        // Tráfico variado en ambos sentidos
         state.spawnTimer -= dt;
         if (state.spawnTimer <= 0 && trafficCars.length < 16) {
           createTrafficVehicle();
@@ -2173,9 +2148,7 @@
           }
         }
 
-        // ==========================================
-        // PATRULLAS PERSEGUIDORAS + RESPAWN DE 15s
-        // ==========================================
+        // Patrullas perseguidoras y reemplazo cada 15s
         if (!state.initialPoliceTriggered && state.speed > 26) {
           state.initialPoliceTimer -= dt;
           if (state.initialPoliceTimer <= 0) {
