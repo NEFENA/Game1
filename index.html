@@ -102,6 +102,9 @@
       letter-spacing: 1.3px;
       color: #94a3b8;
       margin-bottom: 2px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
     }
 
     .hud-value {
@@ -118,12 +121,19 @@
       margin-top: 2px;
     }
 
-    /* Indicador central de Día/Noche y Policía */
+    /* Indicador central de Día/Noche, Clima y Policía */
     .center-badges {
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 6px;
+    }
+
+    .badge-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
     }
 
     .badge-pill {
@@ -135,7 +145,7 @@
       font-weight: 700;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     #police-alert {
@@ -153,7 +163,7 @@
 
     /* Barra de integridad */
     .health-bar-bg {
-      width: 155px;
+      width: 165px;
       height: 9px;
       background: rgba(30, 41, 59, 0.9);
       border-radius: 999px;
@@ -365,7 +375,7 @@
     /* Notificación Near Miss / Contraflujo */
     #toast {
       position: fixed;
-      top: 95px;
+      top: 98px;
       left: 50%;
       transform: translateX(-50%) translateY(-10px);
       background: linear-gradient(135deg, #f59e0b, #ea580c);
@@ -478,12 +488,18 @@
     </div>
 
     <div class="center-badges">
-      <div class="badge-pill" id="time-badge">☀️ DÍA (01:00)</div>
+      <div class="badge-row">
+        <div class="badge-pill" id="time-badge">☀️ DÍA (01:00)</div>
+        <div class="badge-pill" id="weather-badge">🌤️ DESPEJADO</div>
+      </div>
       <div class="badge-pill" id="police-alert">🚨 PERSECUCIÓN POLICIAL</div>
     </div>
 
     <div class="hud-panel">
-      <div class="hud-label">Integridad</div>
+      <div class="hud-label">
+        <span>Integridad</span>
+        <span id="health-text" style="color:#e2e8f0; font-weight:700;">1000/1000</span>
+      </div>
       <div class="health-bar-bg">
         <div id="health-fill"></div>
       </div>
@@ -533,7 +549,7 @@
   <div class="overlay" id="start-screen">
     <div class="modal">
       <h1>HIGHWAY PURSUIT 3D</h1>
-      <p>Autopista de doble sentido con tráfico frontal, persecuciones policiales y ciclo dinámico día/noche cada minuto.</p>
+      <p>Autopista de doble sentido con clima cambiante, persecuciones policiales y ciclo día/noche cada minuto.</p>
       <div class="controls-list">
         <strong>PC:</strong> <strong>W</strong> Acelerar &bull; <strong>S</strong> Frenar &bull; <strong>A / D</strong> Girar &bull; <strong>C</strong> Cámara<br/>
         <strong>Teléfono:</strong> Dirección a la izquierda &bull; Freno y Acelerador a la derecha
@@ -694,11 +710,10 @@
           return;
         }
 
-        this.engineGain.gain.setTargetAtTime(0.045 + speedRatio * 0.055, now, 0.05);
-        this.engineOsc.frequency.setTargetAtTime(46 + speedRatio * 140, now, 0.08);
+        this.engineGain.gain.setTargetAtTime(0.04 + speedRatio * 0.06, now, 0.05);
+        this.engineOsc.frequency.setTargetAtTime(44 + speedRatio * 142, now, 0.08);
 
         if (policeActive) {
-          // Sirena oscilante aguda/grave
           const sirenFreq = 720 + Math.sin(elapsedTime * 7.5) * 210;
           this.sirenOsc.frequency.setTargetAtTime(sirenFreq, now, 0.04);
           this.sirenGain.gain.setTargetAtTime(0.045, now, 0.08);
@@ -735,6 +750,7 @@
     // ==========================================
     const scene = new THREE.Scene();
     const DAY_SKY = new THREE.Color(0x38bdf8);
+    const OVERCAST_SKY = new THREE.Color(0x475569);
     const NIGHT_SKY = new THREE.Color(0x060913);
     scene.background = DAY_SKY.clone();
     scene.fog = new THREE.FogExp2(DAY_SKY.getHex(), 0.0055);
@@ -766,14 +782,35 @@
     scene.add(dirLight);
 
     // ==========================================
-    // 4. AUTOPISTA DE DOBLE SENTIDO (4 CARRILES)
+    // 4. SISTEMA DE CLIMA ALEATORIO (LLUVIA / NIEVE)
     // ==========================================
-    // Carriles izquierdos (-6.6, -2.2): Sentido contrario (vienen hacia ti)
-    // Carriles derechos  (+2.2, +6.6): Tu sentido de circulación
+    const WEATHER_COUNT = 1800;
+    const weatherGeo = new THREE.BufferGeometry();
+    const weatherPositions = new Float32Array(WEATHER_COUNT * 3);
+    for (let i = 0; i < WEATHER_COUNT; i++) {
+      weatherPositions[i * 3] = (Math.random() - 0.5) * 90;
+      weatherPositions[i * 3 + 1] = Math.random() * 35;
+      weatherPositions[i * 3 + 2] = (Math.random() - 0.5) * 140 - 40;
+    }
+    weatherGeo.setAttribute('position', new THREE.BufferAttribute(weatherPositions, 3));
+
+    const weatherMat = new THREE.PointsMaterial({
+      color: 0xe2e8f0,
+      size: 0.28,
+      transparent: true,
+      opacity: 0.0,
+      depthWrite: false
+    });
+
+    const weatherParticles = new THREE.Points(weatherGeo, weatherMat);
+    scene.add(weatherParticles);
+
+    // ==========================================
+    // 5. AUTOPISTA DE DOBLE SENTIDO (4 CARRILES)
+    // ==========================================
     const ROAD_WIDTH = 18.4;
     const ONCOMING_LANES = [-6.6, -2.2];
     const SAME_DIR_LANES = [2.2, 6.6];
-    const ALL_LANES = [...ONCOMING_LANES, ...SAME_DIR_LANES];
 
     const roadGeo = new THREE.PlaneGeometry(ROAD_WIDTH, 600);
     const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
@@ -799,7 +836,7 @@
     rightRail.position.set(ROAD_WIDTH / 2 + 0.35, 0.28, -150);
     scene.add(leftRail, rightRail);
 
-    // Doble línea amarilla continua en el centro (x = 0) que separa ambos sentidos
+    // Doble línea amarilla continua en el centro
     const yellowLineGeo = new THREE.PlaneGeometry(0.18, 600);
     const yellowLineMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
     const centerYellowL = new THREE.Mesh(yellowLineGeo, yellowLineMat);
@@ -811,7 +848,7 @@
     centerYellowR.position.set(0.22, 0.025, -150);
     scene.add(centerYellowL, centerYellowR);
 
-    // Líneas blancas discontinuas divisorias de carriles en cada sentido
+    // Líneas blancas discontinuas divisorias de carriles
     const laneLines = [];
     const dashGeo = new THREE.PlaneGeometry(0.22, 4.2);
     const dashMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
@@ -870,7 +907,7 @@
     }
 
     // ==========================================
-    // 5. TEXTURA DEL CONDUCTOR (conductor.png)
+    // 6. TEXTURAS DEL CONDUCTOR Y MATRÍCULA "PAUL"
     // ==========================================
     function createFallbackDriverTexture() {
       const canvas = document.createElement('canvas');
@@ -887,6 +924,36 @@
       ctx.arc(128, 230, 82, Math.PI, 0);
       ctx.fill();
       return new THREE.CanvasTexture(canvas);
+    }
+
+    function createLicensePlateTexture(text) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 160;
+      const ctx = canvas.getContext('2d');
+
+      // Fondo blanco metálico con borde negro
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, 512, 160);
+
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 14;
+      ctx.strokeRect(10, 10, 492, 140);
+
+      // Franja superior azul estilo matrícula
+      ctx.fillStyle = '#1d4ed8';
+      ctx.fillRect(17, 17, 478, 28);
+
+      // Texto PAUL en negro grueso
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '900 94px "Segoe UI", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 256, 98);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
     }
 
     const driverAvatarEl = document.getElementById('driver-hud-img');
@@ -913,7 +980,7 @@
     );
 
     // ==========================================
-    // 6. MODELO MEJORADO DEL AUTO DEL JUGADOR
+    // 7. MODELO DEL AUTO DEL JUGADOR (CON MATRÍCULA PAUL)
     // ==========================================
     function createPlayerCar() {
       const car = new THREE.Group();
@@ -944,7 +1011,7 @@
       splitter.position.y = 0.32;
       car.add(splitter);
 
-      // Capó delantero inclinado con toma de aire
+      // Capó delantero
       const hood = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.24, 1.55), paintMat);
       hood.position.set(0, 0.84, -1.48);
       hood.rotation.x = 0.08;
@@ -956,25 +1023,25 @@
       hoodVent.rotation.x = 0.08;
       car.add(hoodVent);
 
-      // Parte trasera / tapa de motor
+      // Parte trasera
       const rearDeck = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.28, 1.25), paintMat);
       rearDeck.position.set(0, 0.88, 1.62);
       rearDeck.castShadow = true;
       car.add(rearDeck);
 
-      // Laterales de cabina abierta (roadster deportivo)
+      // Laterales de cabina abierta
       const doorLeft = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.34, 1.85), paintMat);
       doorLeft.position.set(-0.98, 0.88, 0.12);
       const doorRight = doorLeft.clone();
       doorRight.position.x = 0.98;
       car.add(doorLeft, doorRight);
 
-      // Piso interior y consola central
+      // Piso interior
       const cabinFloor = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.15, 1.85), carbonMat);
       cabinFloor.position.set(0, 0.76, 0.12);
       car.add(cabinFloor);
 
-      // Parabrisas panorámico con marco
+      // Parabrisas panorámico
       const glassMat = new THREE.MeshStandardMaterial({
         color: 0xbae6fd,
         transparent: true,
@@ -987,14 +1054,14 @@
       windshield.rotation.x = -0.48;
       car.add(windshield);
 
-      // Retrovisores laterales
+      // Retrovisores
       [-1.16, 1.16].forEach((mx) => {
         const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.16), paintMat);
         mirror.position.set(mx, 1.02, -0.68);
         car.add(mirror);
       });
 
-      // Asiento deportivo y reposacabezas
+      // Asiento deportivo
       const seat = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.76, 0.18), carbonMat);
       seat.position.set(-0.44, 1.16, 0.56);
       seat.rotation.x = -0.12;
@@ -1012,7 +1079,7 @@
       driverPlane.position.set(-0.44, 1.36, 0.24);
       car.add(driverPlane);
 
-      // Alerón trasero GT con soportes
+      // Alerón trasero GT
       const wing = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.08, 0.34), carbonMat);
       wing.position.set(0, 1.28, 2.08);
       const strutL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.28, 0.22), carbonMat);
@@ -1021,9 +1088,16 @@
       strutR.position.x = 0.62;
       car.add(wing, strutL, strutR);
 
-      // Difusor trasero y escapes dobles
+      // MATRÍCULA TRASERA "PAUL"
+      const plateTex = createLicensePlateTexture('PAUL');
+      const plateMat = new THREE.MeshBasicMaterial({ map: plateTex });
+      const licensePlate = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.27), plateMat);
+      licensePlate.position.set(0, 0.62, 2.345);
+      car.add(licensePlate);
+
+      // Escapes dobles
       const exhaustGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.25, 10);
-      [-0.55, 0.55].forEach((ex) => {
+      [-0.65, 0.65].forEach((ex) => {
         const pipe = new THREE.Mesh(exhaustGeo, chromeMat);
         pipe.rotation.x = Math.PI / 2;
         pipe.position.set(ex, 0.42, 2.34);
@@ -1057,9 +1131,9 @@
       // Luces traseras LED
       const tailMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
       const tlLeft = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.14, 0.08), tailMat);
-      tlLeft.position.set(-0.68, 0.76, 2.32);
+      tlLeft.position.set(-0.72, 0.78, 2.32);
       const tlRight = tlLeft.clone();
-      tlRight.position.x = 0.68;
+      tlRight.position.x = 0.72;
       car.add(tlLeft, tlRight);
       car.userData.tailLights = [tlLeft, tlRight];
 
@@ -1093,7 +1167,7 @@
     scene.add(playerCar);
 
     // ==========================================
-    // 7. TRÁFICO EN AMBOS SENTIDOS + PATRULLAS DE POLICÍA
+    // 8. TRÁFICO EN AMBOS SENTIDOS + PATRULLAS DE POLICÍA
     // ==========================================
     const trafficCars = [];
     const policeCars = [];
@@ -1102,7 +1176,7 @@
     function createTrafficVehicle() {
       const group = new THREE.Group();
       const isTruck = Math.random() < 0.24;
-      const isOncoming = Math.random() < 0.48; // ~50% viene en sentido contrario
+      const isOncoming = Math.random() < 0.48;
 
       const color = TRAFFIC_COLORS[Math.floor(Math.random() * TRAFFIC_COLORS.length)];
       const mat = new THREE.MeshStandardMaterial({ color, metalness: 0.35, roughness: 0.4 });
@@ -1124,7 +1198,6 @@
       cabin.castShadow = true;
       group.add(cabin);
 
-      // Faros blancos adelante (-Z local) y luces rojas atrás (+Z local)
       const headMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
       const tailMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
 
@@ -1136,7 +1209,6 @@
         group.add(hl, tl);
       });
 
-      // Ruedas
       const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.3, 12);
       const wheelMat = new THREE.MeshStandardMaterial({ color: 0x090d16 });
       [
@@ -1152,19 +1224,17 @@
       });
 
       if (isOncoming) {
-        // Carriles izquierdos, rotado 180 grados mirando hacia el jugador
         const lane = ONCOMING_LANES[Math.floor(Math.random() * ONCOMING_LANES.length)];
         group.position.set(lane, 0, -260 - Math.random() * 140);
         group.rotation.y = Math.PI;
         group.userData = {
           isOncoming: true,
-          speed: -(26 + Math.random() * 16), // velocidad negativa (viene hacia ti)
+          speed: -(26 + Math.random() * 16),
           width,
           length,
           nearMissed: false
         };
       } else {
-        // Carriles derechos, mismo sentido que el jugador
         const lane = SAME_DIR_LANES[Math.floor(Math.random() * SAME_DIR_LANES.length)];
         group.position.set(lane, 0, -250 - Math.random() * 130);
         group.userData = {
@@ -1180,7 +1250,6 @@
       trafficCars.push(group);
     }
 
-    // Patrulla de policía con sirenas rojas y azules
     function spawnPoliceCar() {
       const police = new THREE.Group();
       const blackMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.5, roughness: 0.3 });
@@ -1191,18 +1260,15 @@
       body.castShadow = true;
       police.add(body);
 
-      // Puertas blancas policiales
       const doors = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.52, 1.85), whiteMat);
       doors.position.set(0, 0.66, 0.05);
       police.add(doors);
 
-      // Cabina blanca
       const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.52, 2.05), whiteMat);
       cabin.position.set(0, 1.22, 0.15);
       cabin.castShadow = true;
       police.add(cabin);
 
-      // Barra de sirena en el techo (Rojo / Azul)
       const lightBarBase = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.08, 0.25), blackMat);
       lightBarBase.position.set(0, 1.52, 0.15);
       police.add(lightBarBase);
@@ -1217,14 +1283,12 @@
       blueBeacon.position.set(0.32, 1.62, 0.15);
       police.add(redBeacon, blueBeacon);
 
-      // Luces puntuales reales para iluminar el asfalto de rojo y azul
       const redPoint = new THREE.PointLight(0xef4444, 2.5, 14);
       redPoint.position.set(-0.4, 2.1, 0.15);
       const bluePoint = new THREE.PointLight(0x3b82f6, 2.5, 14);
       bluePoint.position.set(0.4, 2.1, 0.15);
       police.add(redPoint, bluePoint);
 
-      // Faros delanteros
       const hlMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
       [-0.7, 0.7].forEach((hx) => {
         const hl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.1), hlMat);
@@ -1232,7 +1296,6 @@
         police.add(hl);
       });
 
-      // Ruedas
       const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.32, 14);
       [
         [-1.08, 0.42, -1.38],
@@ -1246,9 +1309,8 @@
         police.add(w);
       });
 
-      // Aparece por detrás del jugador persiguiéndolo
       const startLane = SAME_DIR_LANES[Math.floor(Math.random() * SAME_DIR_LANES.length)];
-      police.position.set(startLane, 0, 26);
+      police.position.set(startLane, 0, 24);
 
       police.userData = {
         redBeacon,
@@ -1264,7 +1326,7 @@
     }
 
     // ==========================================
-    // 8. LÓGICA DE JUEGO, DÍA/NOCHE Y PERSECUCIÓN
+    // 9. LÓGICA DE JUEGO, DÍA/NOCHE, CLIMA Y PERSECUCIÓN
     // ==========================================
     const input = new InputManager();
     const audio = new GameAudio();
@@ -1273,21 +1335,26 @@
       running: false,
       speed: 0,
       maxSpeed: 90,
-      health: 100,
+      maxHealth: 1000,
+      health: 1000,
       score: 0,
       distance: 0,
       cameraMode: 0,
       spawnTimer: 0,
-      policeTimer: 8,
+      policeTimer: 7,
       shakeTime: 0,
-      elapsedTime: 0 // Controla ciclo día/noche cada 60s
+      elapsedTime: 0,
+      weather: 'clear', // 'clear' | 'rain' | 'snow'
+      weatherTimer: 18
     };
 
     const scoreEl = document.getElementById('score-value');
     const distanceEl = document.getElementById('distance-value');
     const speedEl = document.getElementById('speed-value');
     const healthFillEl = document.getElementById('health-fill');
+    const healthTextEl = document.getElementById('health-text');
     const timeBadgeEl = document.getElementById('time-badge');
+    const weatherBadgeEl = document.getElementById('weather-badge');
     const policeAlertEl = document.getElementById('police-alert');
     const toastEl = document.getElementById('toast');
     let toastTimeout = null;
@@ -1299,9 +1366,63 @@
       toastTimeout = setTimeout(() => toastEl.classList.remove('show'), 1150);
     }
 
-    function updateDayNightCycle(dt) {
+    function setRandomWeather() {
+      const options = ['clear', 'rain', 'snow'];
+      const available = options.filter((w) => w !== state.weather);
+      state.weather = available[Math.floor(Math.random() * available.length)];
+      state.weatherTimer = 22 + Math.random() * 18; // Cambia cada 22-40 segundos
+
+      if (state.weather === 'clear') {
+        weatherBadgeEl.textContent = '🌤️ DESPEJADO';
+      } else if (state.weather === 'rain') {
+        weatherBadgeEl.textContent = '🌧️ LLUVIA';
+        weatherMat.color.setHex(0x93c5fd);
+        weatherMat.size = 0.24;
+      } else {
+        weatherBadgeEl.textContent = '❄️ NIEVE';
+        weatherMat.color.setHex(0xffffff);
+        weatherMat.size = 0.42;
+      }
+    }
+
+    function updateWeatherAndDayNight(dt) {
       state.elapsedTime += dt;
-      // Cada 60 segundos cambia de fase: 0-60s Día, 60-120s Noche, etc.
+
+      // Cambio de clima aleatorio
+      state.weatherTimer -= dt;
+      if (state.weatherTimer <= 0) {
+        setRandomWeather();
+      }
+
+      // Animación de partículas de lluvia o nieve
+      const targetOpacity = state.weather === 'clear' ? 0 : (state.weather === 'rain' ? 0.65 : 0.85);
+      weatherMat.opacity += (targetOpacity - weatherMat.opacity) * 2.5 * dt;
+
+      if (weatherMat.opacity > 0.01) {
+        const posAttr = weatherGeo.attributes.position;
+        const arr = posAttr.array;
+        const fallSpeed = state.weather === 'rain' ? 42 : 9.5;
+        const windX = state.weather === 'rain' ? -4.5 : Math.sin(state.elapsedTime * 1.5) * 2.2;
+
+        for (let i = 0; i < WEATHER_COUNT; i++) {
+          const idx = i * 3;
+          arr[idx] += windX * dt;
+          arr[idx + 1] -= fallSpeed * dt;
+          arr[idx + 2] += (state.speed * 0.65) * dt;
+
+          if (arr[idx + 1] < 0) {
+            arr[idx + 1] = 34;
+            arr[idx] = playerCar.position.x + (Math.random() - 0.5) * 85;
+            arr[idx + 2] = (Math.random() - 0.5) * 140 - 40;
+          }
+          if (arr[idx + 2] > 25) {
+            arr[idx + 2] -= 140;
+          }
+        }
+        posAttr.needsUpdate = true;
+      }
+
+      // Ciclo Día / Noche cada 60 segundos
       const cyclePos = state.elapsedTime % 120;
       const isNightPhase = cyclePos >= 60;
       const secondsLeft = Math.ceil(60 - (cyclePos % 60));
@@ -1311,24 +1432,25 @@
         ? `🌙 NOCHE (00:${formattedSec})`
         : `☀️ DÍA (00:${formattedSec})`;
 
-      // Factor suave (0 = pleno día, 1 = plena noche) con transición de 4 segundos
       let nightFactor = 0;
       if (cyclePos >= 56 && cyclePos < 60) {
-        nightFactor = (cyclePos - 56) / 4; // Atardecer -> Noche
+        nightFactor = (cyclePos - 56) / 4;
       } else if (cyclePos >= 60 && cyclePos < 116) {
-        nightFactor = 1; // Noche
+        nightFactor = 1;
       } else if (cyclePos >= 116) {
-        nightFactor = 1 - (cyclePos - 116) / 4; // Amanecer -> Día
+        nightFactor = 1 - (cyclePos - 116) / 4;
       }
 
-      scene.background.lerpColors(DAY_SKY, NIGHT_SKY, nightFactor);
+      // Mezclar cielo diurno con nublado si llueve o nieva
+      const activeDayColor = state.weather === 'clear' ? DAY_SKY : OVERCAST_SKY;
+      scene.background.lerpColors(activeDayColor, NIGHT_SKY, nightFactor);
       scene.fog.color.copy(scene.background);
-      scene.fog.density = 0.0055 + nightFactor * 0.003;
+      const weatherFogBonus = state.weather === 'clear' ? 0 : 0.0022;
+      scene.fog.density = 0.0055 + nightFactor * 0.003 + weatherFogBonus;
 
       hemiLight.intensity = 1.05 - nightFactor * 0.72;
       dirLight.intensity = 1.3 - nightFactor * 1.12;
 
-      // Encender faros del jugador y farolas de calle de noche
       playerCar.userData.headlightBeams.forEach((beam) => {
         beam.material.opacity = nightFactor * 0.24;
       });
@@ -1340,13 +1462,17 @@
     function resetGame() {
       state.running = true;
       state.speed = 28;
-      state.health = 100;
+      state.health = state.maxHealth;
       state.score = 0;
       state.distance = 0;
       state.spawnTimer = 0;
-      state.policeTimer = 7;
+      state.policeTimer = 6;
       state.shakeTime = 0;
       state.elapsedTime = 0;
+      state.weather = 'clear';
+      state.weatherTimer = 15;
+      weatherBadgeEl.textContent = '🌤️ DESPEJADO';
+      weatherMat.opacity = 0;
 
       playerCar.position.set(SAME_DIR_LANES[0], 0, 0);
       playerCar.rotation.set(0, 0, 0);
@@ -1403,25 +1529,25 @@
       const dt = Math.min(clock.getDelta(), 0.05);
 
       if (state.running) {
-        updateDayNightCycle(dt);
+        updateWeatherAndDayNight(dt);
         const ctrl = input.getState();
 
-        // Aceleración y freno
+        // Aceleración y freno (se detiene limpiamente en 0 sin retroceder solo)
         if (ctrl.throttle > 0) {
           state.speed += 38 * ctrl.throttle * dt;
         } else if (ctrl.brake > 0) {
-          state.speed -= 62 * ctrl.brake * dt;
+          state.speed = Math.max(0, state.speed - 65 * ctrl.brake * dt);
         } else {
-          state.speed -= 13 * dt;
+          state.speed = Math.max(0, state.speed - 13 * dt);
         }
-        state.speed = Math.max(-10, Math.min(state.maxSpeed, state.speed));
+        state.speed = Math.max(0, Math.min(state.maxSpeed, state.speed));
 
         // Luces de freno
         const tailColor = ctrl.brake > 0 ? 0xff9999 : 0xef4444;
         playerCar.userData.tailLights.forEach((l) => l.material.color.setHex(tailColor));
 
-        // Dirección lateral
-        const steerFactor = Math.min(1, Math.abs(state.speed) / 15 + 0.35);
+        // Dirección lateral (solo gira cuando el auto está en movimiento)
+        const steerFactor = state.speed > 0.5 ? Math.min(1, state.speed / 15 + 0.3) : 0;
         playerCar.position.x += ctrl.steer * 15.0 * steerFactor * dt;
 
         const maxX = ROAD_WIDTH / 2 - 1.25;
@@ -1429,8 +1555,8 @@
         if (playerCar.position.x > maxX) playerCar.position.x = maxX;
 
         // Animación de carrocería, volante y ruedas
-        const targetYaw = -ctrl.steer * 0.14;
-        const targetRoll = ctrl.steer * 0.065;
+        const targetYaw = -ctrl.steer * 0.14 * steerFactor;
+        const targetRoll = ctrl.steer * 0.065 * steerFactor;
         playerCar.rotation.y += (targetYaw - playerCar.rotation.y) * 10 * dt;
         playerCar.rotation.z += (targetRoll - playerCar.rotation.z) * 10 * dt;
         playerCar.userData.steeringWheel.rotation.z = -ctrl.steer * 0.65;
@@ -1463,7 +1589,6 @@
         // Actualización del tráfico
         for (let i = trafficCars.length - 1; i >= 0; i--) {
           const tc = trafficCars[i];
-          // Si viene en contraflujo (speed negativo), se acerca mucho más rápido
           const relativeSpeed = state.speed - tc.userData.speed;
           tc.position.z += relativeSpeed * dt;
 
@@ -1511,9 +1636,9 @@
         // PERSECUCIÓN POLICIAL CON SIRENAS PRENDIDAS
         // ==========================================
         state.policeTimer -= dt;
-        if (state.policeTimer <= 0 && policeCars.length < 2 && state.speed > 32) {
+        if (state.policeTimer <= 0 && policeCars.length < 2 && state.speed > 28) {
           spawnPoliceCar();
-          state.policeTimer = 18 + Math.random() * 10;
+          state.policeTimer = 16 + Math.random() * 10;
         }
 
         policeAlertEl.style.display = policeCars.length > 0 ? 'flex' : 'none';
@@ -1521,25 +1646,22 @@
         for (let i = policeCars.length - 1; i >= 0; i--) {
           const pc = policeCars[i];
 
-          // Parpadeo alternado de sirenas roja y azul
           const flash = Math.sin(state.elapsedTime * 18 + i) > 0;
           pc.userData.redBeacon.material.color.setHex(flash ? 0xff1a1a : 0x450a0a);
           pc.userData.blueBeacon.material.color.setHex(!flash ? 0x2563eb : 0x172554);
           pc.userData.redPoint.intensity = flash ? 3.2 : 0.2;
           pc.userData.bluePoint.intensity = !flash ? 3.2 : 0.2;
 
-          // IA de persecución: intenta igualar tu carril y ponerse a tu altura para embestirte
-          const targetZ = 4.2 + i * 5.2; // Se ubica justo detrás/al costado del jugador
+          // Se ubica detrás del jugador a una distancia visible en cámara
+          const targetZ = 5.4 + i * 5.4;
           const zDiff = pc.position.z - targetZ;
           const chaseSpeed = state.speed + Math.max(-18, Math.min(28, zDiff * 2.4));
           pc.position.z -= (chaseSpeed - state.speed) * dt;
 
-          // Seguimiento lateral hacia tu posición X
           const xDiff = playerCar.position.x - pc.position.x;
           pc.position.x += Math.sign(xDiff) * Math.min(Math.abs(xDiff), 7.2 * dt);
           pc.rotation.y = -Math.sign(xDiff) * Math.min(0.12, Math.abs(xDiff) * 0.04);
 
-          // Colisión con la patrulla
           if (pc.userData.ramCooldown > 0) pc.userData.ramCooldown -= dt;
 
           const pdx = Math.abs(playerCar.position.x - pc.position.x);
@@ -1550,7 +1672,6 @@
             state.health -= 18;
             state.shakeTime = 0.28;
             pc.userData.ramCooldown = 1.2;
-            // Rebote lateral de la patrulla tras embestir
             pc.position.x += pc.position.x >= playerCar.position.x ? 2.6 : -2.6;
             pc.position.z += 3.5;
 
@@ -1560,8 +1681,7 @@
             }
           }
 
-          // Si logras dejar muy atrás a la patrulla a máxima velocidad, la pierdes
-          if (pc.position.z > 42) {
+          if (pc.position.z > 44) {
             scene.remove(pc);
             policeCars.splice(i, 1);
             state.score += 500;
@@ -1569,7 +1689,7 @@
           }
         }
 
-        // Puntos extra por circular en contraflujo (x < -0.3)
+        // Puntos extra por circular en contraflujo
         if (state.speed > 20) {
           const isWrongWay = playerCar.position.x < -0.3;
           const multiplier = isWrongWay ? 2.4 : 1.4;
@@ -1582,10 +1702,13 @@
         scoreEl.textContent = Math.floor(state.score);
         distanceEl.textContent = `${state.distance.toFixed(2)} km`;
 
-        healthFillEl.style.width = `${state.health}%`;
-        if (state.health > 60) {
+        const healthPct = Math.max(0, Math.min(100, (state.health / state.maxHealth) * 100));
+        healthFillEl.style.width = `${healthPct}%`;
+        healthTextEl.textContent = `${Math.max(0, Math.ceil(state.health))}/${state.maxHealth}`;
+
+        if (healthPct > 60) {
           healthFillEl.style.background = 'linear-gradient(90deg, #22c55e, #4ade80)';
-        } else if (state.health > 30) {
+        } else if (healthPct > 30) {
           healthFillEl.style.background = 'linear-gradient(90deg, #f59e0b, #fbbf24)';
         } else {
           healthFillEl.style.background = 'linear-gradient(90deg, #ef4444, #f87171)';
@@ -1601,18 +1724,20 @@
         audio.update(0, false, false, 0);
       }
 
-      // Cámara dinámica
+      // Cámara dinámica (más alejada por defecto para ver las patrullas detrás)
       let camTargetPos = new THREE.Vector3();
-      let lookTarget = new THREE.Vector3(playerCar.position.x * 0.72, 1.2, -16);
+      let lookTarget = new THREE.Vector3(playerCar.position.x * 0.72, 1.0, -12);
 
       if (state.cameraMode === 0) {
-        camTargetPos.set(playerCar.position.x * 0.85, 3.2, 6.6);
+        // Tercera persona alejada: muestra el auto, matrícula PAUL y patrullas detrás
+        camTargetPos.set(playerCar.position.x * 0.78, 5.2, 12.2);
       } else if (state.cameraMode === 1) {
-        // Cámara amplia ideal para ver las patrullas persiguiéndote detrás
-        camTargetPos.set(playerCar.position.x * 0.65, 5.8, 12.2);
+        // Tercera persona panorámica aún más abierta
+        camTargetPos.set(playerCar.position.x * 0.62, 7.6, 16.5);
       } else {
-        camTargetPos.set(playerCar.position.x * 0.4, 16.0, 12.0);
-        lookTarget.set(playerCar.position.x * 0.5, 0, -9);
+        // Vista elevada / cenital inclinada
+        camTargetPos.set(playerCar.position.x * 0.4, 17.5, 14.0);
+        lookTarget.set(playerCar.position.x * 0.5, 0, -7);
       }
 
       if (state.shakeTime > 0) {
