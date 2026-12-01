@@ -26,6 +26,7 @@ body{overflow:hidden;background:#091120;font-family:'Segoe UI',system-ui,-apple-
 .badge-pill{background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.25);border-radius:999px;padding:4px 12px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:5px}
 #police-alert{background:rgba(127,29,29,.88);border-color:#f87171;color:#fecaca;animation:sirenPulse .6s infinite alternate;display:none}
 @keyframes sirenPulse{from{box-shadow:0 0 10px rgba(239,68,68,.7);border-color:#ef4444}to{box-shadow:0 0 14px rgba(59,130,246,.85);border-color:#3b82f6}}
+.status-panel{position:fixed;top:12px;right:18px;z-index:12;pointer-events:auto}
 .health-bar-bg{width:145px;height:8px;background:rgba(30,41,59,.9);border-radius:999px;overflow:hidden;margin-top:5px;border:1px solid rgba(255,255,255,.1)}
 #health-fill{width:100%;height:100%;background:linear-gradient(90deg,#22c55e,#4ade80);transition:width .2s ease,background .3s ease}
 .top-actions{display:flex;gap:6px;margin-top:6px;pointer-events:auto}
@@ -41,16 +42,15 @@ body{overflow:hidden;background:#091120;font-family:'Segoe UI',system-ui,-apple-
 #touch-controls{display:none;position:fixed;inset:0;pointer-events:none;z-index:14}
 @media (hover:none) and (pointer:coarse){
 #touch-controls{display:block}#desktop-keys{display:none}
-#hud{padding:10px 12px;flex-wrap:wrap}.hud-panel{padding:8px 11px}.health-bar-bg{width:112px}
+#hud{padding:10px 12px;padding-right:164px;flex-direction:column;align-items:flex-start;gap:6px}.hud-panel{padding:7px 10px}
+.status-panel{top:10px;right:12px}.health-bar-bg{width:116px}
+.center-badges{align-items:flex-start}.badge-row{justify-content:flex-start}.badge-pill{padding:3px 9px;font-size:10px}
 #bottom-hud{justify-content:center;bottom:124px}.speed-box{text-align:center;padding:6px 14px}#speed-value{font-size:26px}}
-.touch-dock{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:18px;pointer-events:auto;max-width:96vw}
-.touch-steer-pair{display:flex;gap:14px;align-items:center}
-.touch-btn{width:86px;height:86px;border-radius:50%;background:rgba(15,23,42,.72);backdrop-filter:blur(6px);border:2.5px solid rgba(125,211,252,.55);color:#f8fafc;font-size:28px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(0,0,0,.48);transition:transform .06s ease,background .06s ease;flex-shrink:0}
+.touch-dock{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:24px;pointer-events:auto}
+.touch-btn{width:92px;height:92px;border-radius:50%;background:rgba(15,23,42,.75);backdrop-filter:blur(6px);border:2.5px solid rgba(125,211,252,.6);color:#f8fafc;font-size:30px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(0,0,0,.48);transition:transform .06s ease,background .06s ease;flex-shrink:0}
 .touch-btn span{font-size:11px;letter-spacing:.8px;text-transform:uppercase;margin-top:2px}
 .touch-btn.pressed{transform:scale(.92);background:rgba(56,189,248,.85);border-color:#bae6fd;color:#0f172a}
-.pedal-brake{width:92px;height:86px;border-radius:22px;border-color:rgba(248,113,113,.85);background:rgba(69,10,10,.72)}
-.pedal-brake.pressed{background:rgba(239,68,68,.9);border-color:#fecaca;color:#fff}
-#toast{position:fixed;top:118px;left:50%;transform:translateX(-50%) translateY(-10px);background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;font-weight:800;font-size:12px;padding:7px 16px;border-radius:999px;opacity:0;transition:opacity .25s ease,transform .25s ease;pointer-events:none;z-index:15;box-shadow:0 8px 20px rgba(234,88,12,.45);white-space:nowrap}
+#toast{position:fixed;top:128px;left:50%;transform:translateX(-50%) translateY(-10px);background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;font-weight:800;font-size:12px;padding:7px 16px;border-radius:999px;opacity:0;transition:opacity .25s ease,transform .25s ease;pointer-events:none;z-index:15;box-shadow:0 8px 20px rgba(234,88,12,.45);white-space:nowrap}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 #vignette{position:fixed;inset:0;pointer-events:none;z-index:9;opacity:.45;background:radial-gradient(ellipse at center,transparent 55%,rgba(2,6,23,.75) 100%)}
 .overlay{position:fixed;inset:0;background:rgba(9,13,22,.84);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;z-index:30;padding:16px}
@@ -88,13 +88,14 @@ body{overflow:hidden;background:#091120;font-family:'Segoe UI',system-ui,-apple-
     </div>
     <div class="badge-pill" id="police-alert">🚨 PERSECUCIÓN POLICIAL</div>
   </div>
-  <div class="hud-panel">
-    <div class="hud-label"><span>Integridad</span><span id="health-text" style="color:#e2e8f0;font-weight:700;">1000/1000</span></div>
-    <div class="health-bar-bg"><div id="health-fill"></div></div>
-    <div class="top-actions">
-      <button class="mini-btn" id="btn-cam">📷 [C]</button>
-      <button class="mini-btn" id="btn-mute">🔊 [M]</button>
-    </div>
+</div>
+
+<div class="hud-panel status-panel">
+  <div class="hud-label"><span>Integridad</span><span id="health-text" style="color:#e2e8f0;font-weight:700;">1000/1000</span></div>
+  <div class="health-bar-bg"><div id="health-fill"></div></div>
+  <div class="top-actions">
+    <button class="mini-btn" id="btn-cam">📷 [C]</button>
+    <button class="mini-btn" id="btn-mute">🔊 [M]</button>
   </div>
 </div>
 
@@ -117,21 +118,18 @@ body{overflow:hidden;background:#091120;font-family:'Segoe UI',system-ui,-apple-
 
 <div id="touch-controls">
   <div class="touch-dock">
-    <div class="touch-steer-pair">
-      <div class="touch-btn" id="touch-left">◀<span>IZQ</span></div>
-      <div class="touch-btn" id="touch-right">▶<span>DER</span></div>
-    </div>
-    <div class="touch-btn pedal-brake" id="touch-brake">🛑<span>FRENO</span></div>
+    <div class="touch-btn" id="touch-left">◀<span>IZQ</span></div>
+    <div class="touch-btn" id="touch-right">▶<span>DER</span></div>
   </div>
 </div>
 
 <div class="overlay" id="start-screen">
   <div class="modal">
     <h1>HIGHWAY PURSUIT 3D</h1>
-    <p>Aceleración automática activa. Usa la dirección y el freno para esquivar el tráfico, peatones y patrullas.</p>
+    <p>Aceleración automática activa. Esquiva o haz volar el tráfico y escapa de la policía.</p>
     <div class="controls-list">
       <strong>PC:</strong> <strong>A / D</strong> Girar &bull; <strong>S</strong> Frenar &bull; <strong>V</strong> Vehículo &bull; <strong>C</strong> Cámara<br/>
-      <strong>Teléfono:</strong> Controles centrados abajo &bull; Toca tu foto para pausar
+      <strong>Teléfono:</strong> Dirección centrada abajo &bull; Toca tu foto para pausar
     </div>
     <button class="btn" id="start-btn">INICIAR CONDUCCIÓN</button>
   </div>
@@ -159,7 +157,7 @@ body{overflow:hidden;background:#091120;font-family:'Segoe UI',system-ui,-apple-
 class InputManager {
   constructor() {
     this.keys = { a: false, d: false, s: false };
-    this.touch = { left: false, right: false, brake: false };
+    this.touch = { left: false, right: false };
     this.gamepadIndex = null;
     window.addEventListener('keydown', (e) => this.handleKey(e.code, true));
     window.addEventListener('keyup', (e) => this.handleKey(e.code, false));
@@ -167,7 +165,6 @@ class InputManager {
     window.addEventListener('gamepaddisconnected', (e) => { if (this.gamepadIndex === e.gamepad.index) this.gamepadIndex = null; });
     this.bindTouchButton('touch-left', 'left');
     this.bindTouchButton('touch-right', 'right');
-    this.bindTouchButton('touch-brake', 'brake');
   }
   bindTouchButton(id, prop) {
     const el = document.getElementById(id);
@@ -189,7 +186,7 @@ class InputManager {
     Object.keys(map).forEach((k) => { const el = document.getElementById(map[k]); if (el) el.classList.toggle('active', this.keys[k]); });
   }
   getState() {
-    const brake = (this.keys.s || this.touch.brake) ? 1 : 0;
+    const brake = this.keys.s ? 1 : 0;
     let steer = ((this.keys.a || this.touch.left) ? -1 : 0) + ((this.keys.d || this.touch.right) ? 1 : 0);
     if (this.gamepadIndex !== null) {
       const gp = navigator.getGamepads()[this.gamepadIndex];
@@ -424,7 +421,7 @@ new THREE.TextureLoader().load('conductor.png',
   undefined, () => console.warn('conductor.png no encontrado; usando respaldo.'));
 const plateMat = new THREE.MeshBasicMaterial({ map: createLicensePlateTexture('PAUL') });
 
-// ===== 7. VEHÍCULOS JUGABLES (DISEÑO MEJORADO) =====
+// ===== 7. VEHÍCULOS JUGABLES =====
 const VEHICLE_TYPES = ['sport', 'ambulance', 'fireTruck', 'tank', 'moto', 'cybertruck', 'taxi', 'schoolBus'];
 const VEHICLE_LABELS = { sport: 'Deportivo GT', ambulance: 'Ambulancia', fireTruck: 'Carro de Bomberos', tank: 'Tanque', moto: 'Moto', cybertruck: 'Cybertruck', taxi: 'Taxi', schoolBus: 'Bus Escolar' };
 
@@ -600,7 +597,7 @@ function setPlayerVehicle(index, keepPosition = true) {
 }
 setPlayerVehicle(0, false);
 
-// ===== 8. PATRULLAS Y TRÁFICO (DISEÑO MEJORADO + IA INTELIGENTE) =====
+// ===== 8. PATRULLAS Y TRÁFICO =====
 const BASE_CAR_WIDTH = 2.24, BASE_CAR_LENGTH = 4.72;
 function createPoliceUnitMesh(hasPointLights = true) {
   const police = new THREE.Group();
@@ -632,14 +629,13 @@ function createPoliceUnitMesh(hasPointLights = true) {
   return { mesh: police, redBeacon, blueBeacon, redPoint, bluePoint, width: BASE_CAR_WIDTH, length: BASE_CAR_LENGTH };
 }
 
-const trafficCars = [], policeCars = [], pendingPoliceSpawns = [];
+const trafficCars = [], flyingTrafficCars = [], policeCars = [], pendingPoliceSpawns = [];
 const TRAFFIC_COLORS = [0xef4444, 0xf59e0b, 0x10b981, 0x8b5cf6, 0xe2e8f0, 0xec4899, 0x14b8a6, 0xf97316];
 
 function createEmergencyMesh(o) {
   const g = new THREE.Group(), { width, height, length } = o;
   const m1 = new THREE.MeshStandardMaterial({ color: o.body, metalness: o.metal + 0.12, roughness: 0.32 });
   const m2 = new THREE.MeshStandardMaterial({ color: o.stripe, roughness: 0.35 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65 });
   const glass = new THREE.MeshStandardMaterial({ color: 0x091629, metalness: 0.9, roughness: 0.08 });
   const add = (w, h, l, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), m); b.position.set(x, y, z); g.add(b); return b; };
   add(width, height * o.hf, length, m1, 0, height * o.hf / 2 + 0.36, 0).castShadow = true;
@@ -715,9 +711,24 @@ function createTrafficVehicle() {
   scene.add(group); trafficCars.push(group);
 }
 
+function launchTrafficCar(tc, hitDirX) {
+  tc.userData.fly = {
+    vx: hitDirX * (16 + Math.random() * 10) + (Math.random() - 0.5) * 6,
+    vy: 17 + Math.random() * 9,
+    vz: -(24 + Math.random() * 14),
+    rx: (Math.random() - 0.5) * 14,
+    ry: (Math.random() - 0.5) * 12,
+    rz: (Math.random() - 0.5) * 14,
+    age: 0
+  };
+  flyingTrafficCars.push(tc);
+  state.score += 300;
+  showBonusToast('+300 AUTO MANDADO A VOLAR');
+}
+
 function spawnPoliceCar() {
   const u = createPoliceUnitMesh(true), p = u.mesh;
-  p.position.set(SAME_DIR_LANES[Math.floor(Math.random() * 2)], 0, 24);
+  p.position.set(SAME_DIR_LANES[Math.floor(Math.random() * 2)], 0, 14);
   p.userData = {
     hp: 100,
     redBeacon: u.redBeacon,
@@ -730,15 +741,14 @@ function spawnPoliceCar() {
     hitCount: 0,
     retreatTimer: 0,
     weavePhase: Math.random() * Math.PI * 2,
-    weaveSpeed: 2.3 + Math.random() * 1.1,
-    weaveAmp: 3.4 + Math.random() * 1.6,
-    desiredGap: 11.5 + Math.random() * 4.5,
-    laneBias: (Math.random() < 0.5 ? -1 : 1) * 2.2
+    weaveSpeed: 2.4 + Math.random() * 1.1,
+    weaveAmp: 3.3 + Math.random() * 1.5,
+    desiredGap: 7.4 + Math.random() * 1.8
   };
   scene.add(p); policeCars.push(p);
 }
 
-function triggerPolicePlayerHit(pc, index) {
+function triggerPolicePlayerHit(pc) {
   const u = pc.userData;
   audio.playCrash(false);
   state.health -= 18;
@@ -746,7 +756,7 @@ function triggerPolicePlayerHit(pc, index) {
   u.ramCooldown = 1.1;
   u.hitCount += 1;
   pc.position.x += pc.position.x >= playerCar.position.x ? 3.2 : -3.2;
-  pc.position.z += 5.5;
+  pc.position.z += 3.2;
   if (u.hitCount >= 5) {
     u.hitCount = 0;
     u.retreatTimer = 5.0;
@@ -788,16 +798,16 @@ function createPedestrianMesh() {
 }
 function spawnPedestrian() {
   const b = createPedestrianMesh(), ped = b.mesh, fromLeft = Math.random() < 0.5;
-  ped.position.set(fromLeft ? -ROAD_WIDTH / 2 - 0.8 : ROAD_WIDTH / 2 + 0.8, 0, -135 - Math.random() * 80);
+  ped.position.set(fromLeft ? -ROAD_WIDTH / 2 - 0.8 : ROAD_WIDTH / 2 + 0.8, 0, -110 - Math.random() * 90);
   ped.rotation.y = fromLeft ? Math.PI / 2 : -Math.PI / 2;
-  ped.userData = { legL: b.legL, legR: b.legR, walkDirX: fromLeft ? 1 : -1, walkSpeed: 4.2 + Math.random() * 2.2, strideTime: 0 };
+  ped.userData = { legL: b.legL, legR: b.legR, walkDirX: fromLeft ? 1 : -1, walkSpeed: 4.5 + Math.random() * 2.5, strideTime: 0 };
   scene.add(ped); pedestrians.push(ped);
 }
 function launchPedestrian(ped, hitDirX) {
   scene.remove(ped);
   const fl = createPedestrianMesh().mesh;
   fl.position.copy(ped.position); fl.position.y = 0.8;
-  fl.userData = { vx: hitDirX * (11 + Math.random() * 8) + (Math.random() - 0.5) * 6, vy: 14 + Math.random() * 7, vz: -(14 + Math.random() * 10), rotSpeedX: (Math.random() - 0.5) * 18, rotSpeedZ: (Math.random() - 0.5) * 18, age: 0 };
+  fl.userData = { vx: hitDirX * (13 + Math.random() * 9) + (Math.random() - 0.5) * 6, vy: 15 + Math.random() * 8, vz: -(18 + Math.random() * 12), rotSpeedX: (Math.random() - 0.5) * 18, rotSpeedZ: (Math.random() - 0.5) * 18, age: 0 };
   scene.add(fl); flyingPedestrians.push(fl);
   state.score += 150;
   showBonusToast('+150 PEATÓN ATROPELLADO');
@@ -808,7 +818,7 @@ const input = new InputManager();
 const audio = new GameAudio();
 const state = {
   running: false, paused: false, speed: 0, cruiseSpeed: 68, maxSpeed: 90, maxHealth: 1000, health: 1000,
-  score: 0, distance: 0, cameraMode: 0, spawnTimer: 0, pedestrianTimer: 4.5, initialPoliceTriggered: false,
+  score: 0, distance: 0, cameraMode: 0, spawnTimer: 0, pedestrianTimer: 1.5, initialPoliceTriggered: false,
   initialPoliceTimer: 6, boostedRespawnDone: false, shakeTime: 0, elapsedTime: 0, weather: 'clear', weatherTimer: 18
 };
 const $ = (id) => document.getElementById(id);
@@ -828,20 +838,42 @@ function togglePause(force) {
   pauseScreenEl.classList.toggle('hidden', !state.paused);
   pauseTagLabelEl.textContent = state.paused ? 'JUGAR' : 'PAUSA';
 }
-function setRandomWeather() {
+function applyWeather(w) {
+  state.weather = w;
+  if (w === 'clear') {
+    weatherBadgeEl.textContent = '🌤️ DESPEJADO';
+  } else if (w === 'rain') {
+    weatherBadgeEl.textContent = '🌧️ LLUVIA';
+    weatherMat.color.setHex(0x93c5fd);
+    weatherMat.size = 0.24;
+  } else {
+    weatherBadgeEl.textContent = '❄️ NIEVE';
+    weatherMat.color.setHex(0xffffff);
+    weatherMat.size = 0.42;
+  }
+}
+function setRandomDayWeather() {
   const av = ['clear', 'rain', 'snow'].filter((w) => w !== state.weather);
-  state.weather = av[Math.floor(Math.random() * av.length)];
-  state.weatherTimer = 22 + Math.random() * 18;
-  if (state.weather === 'clear') weatherBadgeEl.textContent = '🌤️ DESPEJADO';
-  else if (state.weather === 'rain') { weatherBadgeEl.textContent = '🌧️ LLUVIA'; weatherMat.color.setHex(0x93c5fd); weatherMat.size = 0.24; }
-  else { weatherBadgeEl.textContent = '❄️ NIEVE'; weatherMat.color.setHex(0xffffff); weatherMat.size = 0.42; }
+  applyWeather(av[Math.floor(Math.random() * av.length)]);
+  state.weatherTimer = 18 + Math.random() * 14;
 }
 
 function updateWeatherAndDayNight(dt) {
   state.elapsedTime += dt;
-  state.weatherTimer -= dt;
-  if (state.weatherTimer <= 0) setRandomWeather();
-  const targetOpacity = state.weather === 'clear' ? 0 : (state.weather === 'rain' ? 0.65 : 0.85);
+  const cp = state.elapsedTime % 120, isNight = cp >= 60;
+  const sec = String(Math.ceil(60 - (cp % 60))).padStart(2, '0');
+  timeBadgeEl.textContent = isNight ? `🌙 NOCHE (00:${sec})` : `☀️ DÍA (00:${sec})`;
+
+  // Climas activos solo de día; noches siempre despejadas y limpias
+  if (isNight) {
+    if (state.weather !== 'clear') applyWeather('clear');
+    state.weatherTimer = 4;
+  } else {
+    state.weatherTimer -= dt;
+    if (state.weatherTimer <= 0) setRandomDayWeather();
+  }
+
+  const targetOpacity = (!isNight && state.weather !== 'clear') ? (state.weather === 'rain' ? 0.65 : 0.85) : 0;
   weatherMat.opacity += (targetOpacity - weatherMat.opacity) * 2.5 * dt;
   if (weatherMat.opacity > 0.01) {
     const pa = weatherGeo.attributes.position, arr = pa.array;
@@ -855,9 +887,7 @@ function updateWeatherAndDayNight(dt) {
     }
     pa.needsUpdate = true;
   }
-  const cp = state.elapsedTime % 120, isNight = cp >= 60;
-  const sec = String(Math.ceil(60 - (cp % 60))).padStart(2, '0');
-  timeBadgeEl.textContent = isNight ? `🌙 NOCHE (00:${sec})` : `☀️ DÍA (00:${sec})`;
+
   let nf = 0;
   if (cp >= 56 && cp < 60) nf = (cp - 56) / 4;
   else if (cp >= 60 && cp < 116) nf = 1;
@@ -873,18 +903,18 @@ function updateWeatherAndDayNight(dt) {
 }
 
 function resetGame() {
-  Object.assign(state, { running: true, paused: false, speed: 32, health: state.maxHealth, score: 0, distance: 0, spawnTimer: 0, pedestrianTimer: 3.5,
-    initialPoliceTriggered: false, initialPoliceTimer: 6, boostedRespawnDone: false, shakeTime: 0, elapsedTime: 0, weather: 'clear', weatherTimer: 15 });
+  Object.assign(state, { running: true, paused: false, speed: 32, health: state.maxHealth, score: 0, distance: 0, spawnTimer: 0, pedestrianTimer: 1.2,
+    initialPoliceTriggered: false, initialPoliceTimer: 6, boostedRespawnDone: false, shakeTime: 0, elapsedTime: 0, weather: 'clear', weatherTimer: 12 });
   weatherBadgeEl.textContent = '🌤️ DESPEJADO';
   weatherMat.opacity = 0;
   pauseTagLabelEl.textContent = 'PAUSA';
   setPlayerVehicle(playerVehicleIndex, false);
   playerCar.rotation.set(0, 0, 0);
-  [trafficCars, policeCars, pedestrians, flyingPedestrians].forEach((arr) => { arr.forEach((o) => scene.remove(o)); arr.length = 0; });
+  [trafficCars, flyingTrafficCars, policeCars, pedestrians, flyingPedestrians].forEach((arr) => { arr.forEach((o) => scene.remove(o)); arr.length = 0; });
   pendingPoliceSpawns.length = 0;
   policeAlertEl.style.display = 'none';
   for (let i = 0; i < 4; i++) { createTrafficVehicle(); trafficCars[i].position.z = -80 - i * 60; }
-  spawnPedestrian();
+  for (let i = 0; i < 3; i++) spawnPedestrian();
   ['start-screen', 'pause-screen', 'gameover-screen'].forEach((id) => $(id).classList.add('hidden'));
   audio.init();
 }
@@ -953,8 +983,12 @@ function animate() {
       if (prop.position.z < -310) prop.position.z += 336;
     });
 
+    // Más peatones y atropello sin frenar el vehículo
     state.pedestrianTimer -= dt;
-    if (state.pedestrianTimer <= 0 && pedestrians.length < 4) { spawnPedestrian(); state.pedestrianTimer = 4.5 + Math.random() * 4.5; }
+    if (state.pedestrianTimer <= 0 && pedestrians.length < 10) {
+      spawnPedestrian();
+      state.pedestrianTimer = 1.2 + Math.random() * 1.6;
+    }
     for (let p = pedestrians.length - 1; p >= 0; p--) {
       const ped = pedestrians[p], u = ped.userData;
       ped.position.x += u.walkDirX * u.walkSpeed * dt;
@@ -978,6 +1012,7 @@ function animate() {
       if (u.age > 2.2 || fl.position.z > 40) { scene.remove(fl); flyingPedestrians.splice(f, 1); }
     }
 
+    // Tráfico: al chocar no frena el vehículo del jugador, los autos salen volando
     state.spawnTimer -= dt;
     if (state.spawnTimer <= 0 && trafficCars.length < 11) { createTrafficVehicle(); state.spawnTimer = Math.max(0.9, 1.9 - state.distance * 0.04); }
     const sirenFlash = Math.sin(state.elapsedTime * 18) > 0;
@@ -993,16 +1028,39 @@ function animate() {
       if (dx < minDx && dz < minDz) {
         audio.playCrash(u.kind === 'fireTruck' || u.isOncoming);
         state.health -= u.isOncoming ? 45 : 32;
-        state.speed *= 0.3; state.shakeTime = 0.38;
-        tc.position.z -= 28;
-        tc.position.x += playerCar.position.x > tc.position.x ? -3.6 : 3.6;
+        state.shakeTime = 0.32;
+        const hitDirX = tc.position.x >= playerCar.position.x ? 1 : -1;
+        launchTrafficCar(tc, hitDirX);
+        trafficCars.splice(i, 1);
         if (state.health <= 0) { state.health = 0; endGame(); }
+        continue;
       } else if (!u.nearMissed && dz < minDz + 2.0 && dx < minDx + 1.3 && state.speed > 42) {
         u.nearMissed = true;
         if (u.isOncoming) { state.score += 400; showBonusToast('+400 ESQUIVE EN CONTRAFLUJO'); }
         else { state.score += 250; showBonusToast('+250 ADELANTAMIENTO CERCANO'); }
       }
       if (tc.position.z > 45 || tc.position.z < -430) { scene.remove(tc); trafficCars.splice(i, 1); }
+    }
+
+    for (let f = flyingTrafficCars.length - 1; f >= 0; f--) {
+      const ft = flyingTrafficCars[f], u = ft.userData.fly;
+      u.age += dt;
+      u.vy -= 28 * dt;
+      ft.position.x += u.vx * dt;
+      ft.position.y += u.vy * dt;
+      ft.position.z += (u.vz + worldMove * 0.35) * dt;
+      ft.rotation.x += u.rx * dt;
+      ft.rotation.y += u.ry * dt;
+      ft.rotation.z += u.rz * dt;
+      if (ft.position.y < 0.4 && u.vy < 0) {
+        ft.position.y = 0.4;
+        u.vy = Math.abs(u.vy) * 0.35;
+        u.vx *= 0.65;
+      }
+      if (u.age > 2.4 || ft.position.z > 55) {
+        scene.remove(ft);
+        flyingTrafficCars.splice(f, 1);
+      }
     }
 
     if (!state.initialPoliceTriggered && state.speed > 26) {
@@ -1027,8 +1085,7 @@ function animate() {
 
       if (u.retreatTimer > 0) {
         u.retreatTimer -= dt;
-        // Se aleja por detrás y se mantiene retirado durante 5 segundos
-        const retreatTargetZ = 24 + i * 5;
+        const retreatTargetZ = 18 + i * 3.5;
         const zRetreatDiff = retreatTargetZ - pc.position.z;
         const retreatSpeed = state.speed + Math.max(-16, Math.min(20, zRetreatDiff * 2.2));
         pc.position.z -= (retreatSpeed - state.speed) * dt;
@@ -1042,20 +1099,18 @@ function animate() {
         continue;
       }
 
-      // IA más inteligente: mantiene distancia táctica y zigzaguea de lado a lado sin quedarse pegada
+      // Patrulla visible dentro de la cámara (targetZ ~ 7.4 - 9.2) y zigzagueo inteligente
       u.weavePhase += u.weaveSpeed * dt;
       const weaveOffset = Math.sin(u.weavePhase + i * 1.4) * u.weaveAmp;
-      const targetZ = u.desiredGap + i * 5.2 + Math.cos(u.weavePhase * 0.7) * 2.4;
+      const targetZ = u.desiredGap + i * 3.6 + Math.cos(u.weavePhase * 0.8) * 1.1;
       const zDiff = pc.position.z - targetZ;
-      const chase = state.speed + Math.max(-18, Math.min(24, zDiff * 2.1));
+      const chase = state.speed + Math.max(-18, Math.min(26, zDiff * 2.4));
       pc.position.z -= (chase - state.speed) * dt;
 
       let targetX = playerCar.position.x + weaveOffset;
-      // Evita alinearse exactamente detrás del jugador si está cerca en Z para no pegarse
-      if (pc.position.z < 11.5 && Math.abs(targetX - playerCar.position.x) < 2.2) {
-        targetX += (targetX >= playerCar.position.x ? 1 : -1) * 2.8;
+      if (pc.position.z < 9.5 && Math.abs(targetX - playerCar.position.x) < 2.2) {
+        targetX += (targetX >= playerCar.position.x ? 1 : -1) * 2.6;
       }
-      // Esquiva preventiva del tráfico cercano
       for (let t = 0; t < trafficCars.length; t++) {
         const tc = trafficCars[t];
         const tdz = tc.position.z - pc.position.z;
@@ -1092,7 +1147,7 @@ function animate() {
       if (destroyed) continue;
 
       if (Math.abs(playerCar.position.x - pc.position.x) < (playerDims.width + u.width) * 0.46 && Math.abs(playerCar.position.z - pc.position.z) < (playerDims.length + u.length) * 0.46 && u.ramCooldown <= 0) {
-        triggerPolicePlayerHit(pc, i);
+        triggerPolicePlayerHit(pc);
         if (!state.running) break;
       }
       if (pc.position.z > 44) {
@@ -1118,10 +1173,10 @@ function animate() {
   } else audio.update(0, false, false, 0);
 
   const camTarget = new THREE.Vector3();
-  const look = new THREE.Vector3(playerCar.position.x * 0.72, 1.0, -12);
-  if (state.cameraMode === 0) camTarget.set(playerCar.position.x * 0.78, 5.4, 12.6);
-  else if (state.cameraMode === 1) camTarget.set(playerCar.position.x * 0.62, 7.8, 16.8);
-  else { camTarget.set(playerCar.position.x * 0.4, 17.5, 14.0); look.set(playerCar.position.x * 0.5, 0, -7); }
+  const look = new THREE.Vector3(playerCar.position.x * 0.72, 1.0, -10);
+  if (state.cameraMode === 0) camTarget.set(playerCar.position.x * 0.78, 5.8, 14.5);
+  else if (state.cameraMode === 1) camTarget.set(playerCar.position.x * 0.62, 8.2, 18.2);
+  else { camTarget.set(playerCar.position.x * 0.4, 18.0, 15.0); look.set(playerCar.position.x * 0.5, 0, -6); }
   if (!state.paused && state.shakeTime > 0) {
     state.shakeTime -= dt;
     camTarget.x += (Math.random() - 0.5) * 0.65; camTarget.y += (Math.random() - 0.5) * 0.65;
